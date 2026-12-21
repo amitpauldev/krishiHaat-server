@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import { env } from "./config/env.js";
 
+import cropRoutes from "./modules/crop/crop.route.js";
+
 const app = express();
 
 // Middlewares
@@ -24,7 +26,7 @@ app.get("/", (req, res) => {
 });
 
 // API Routes will be added here
-// app.use("/api/crops", cropRoutes);
+app.use("/api/crops", cropRoutes);
 // app.use("/api/batches", batchRoutes);
 // app.use("/api/orders", orderRoutes);
 // app.use("/api/payments", paymentRoutes);
