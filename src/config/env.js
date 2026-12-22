@@ -7,7 +7,9 @@ const required = (name) => {
 		throw new Error(`Missing required environment variable: ${name}`);
 	}
 
-	return value;
+	const refinedValue = value.replace(/\/$/, ""); // Remove trailing slash if present
+
+	return refinedValue;
 };
 
 export const env = {
@@ -16,4 +18,6 @@ export const env = {
 	clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:3000",
 	mongodbUri: required("MONGODB_URI"),
 	databaseName: required("DB_NAME"),
+
+	// betterAuthUrl: required("BETTER_AUTH_URL"), // This is the base URL of your Better Auth instance, same as clientOrigin.
 };

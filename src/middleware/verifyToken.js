@@ -1,14 +1,11 @@
 import { jwtVerify, createRemoteJWKSet } from "jose";
 import mongoose from "mongoose";
+import { env } from "../config/env";
 
-const authBaseUrl = process.env.BETTER_AUTH_URL?.replace(/\/$/, "");
-
-if (!authBaseUrl) {
-	throw new Error("BETTER_AUTH_URL is missing from environment variables");
-}
+const authBaseUrl = env.clientOrigin; // Because Better Auth is hosted at the same origin as your client application
 
 // Better Auth's public keys endpoint
-const JWKS = createRemoteJWKSet(new URL(`${authBaseUrl}/api/auth/jwks`));
+const JWKS = createRemoteJWKSet(new URL(`${env.authBaseUrl}/api/auth/jwks`));
 
 const verifyToken = async (req, res, next) => {
 	try {
