@@ -4,9 +4,10 @@ import { randomUUID } from "crypto";
 import Payment from "./payment.model.js";
 import Order from "../order/order.model.js";
 import Batch from "../batch/batch.model.js";
+import { env } from "../../config/env.js";
 
 const SSL_BASE_URL =
-	process.env.SSLCOMMERZ_IS_SANDBOX === "true"
+	env.SSLCOMMERZ_IS_SANDBOX === "true"
 		? "https://sandbox.sslcommerz.com"
 		: "https://securepay.sslcommerz.com";
 
@@ -51,17 +52,17 @@ const initiatePayment = async (orderId, buyerEmail) => {
 	await order.save();
 
 	const paymentData = new URLSearchParams({
-		store_id: process.env.SSLCOMMERZ_STORE_ID,
-		store_passwd: process.env.SSLCOMMERZ_STORE_PASSWORD,
+		store_id: env.SSLCOMMERZ_STORE_ID,
+		store_passwd: env.SSLCOMMERZ_STORE_PASSWORD,
 
 		total_amount: Number(order.totalAmount).toFixed(2),
 		currency: "BDT",
 		tran_id: tranId,
 
-		success_url: `${process.env.SERVER_URL}/api/payments/success`,
-		fail_url: `${process.env.SERVER_URL}/api/payments/fail`,
-		cancel_url: `${process.env.SERVER_URL}/api/payments/cancel`,
-		ipn_url: `${process.env.SERVER_URL}/api/payments/ipn`,
+		success_url: `${env.serverUrl}/api/payments/success`,
+		fail_url: `${env.serverUrl}/api/payments/fail`,
+		cancel_url: `${env.serverUrl}/api/payments/cancel`,
+		ipn_url: `${env.serverUrl}/api/payments/ipn`,
 
 		cus_name: order.buyerName,
 		cus_email: order.buyerEmail,
@@ -72,7 +73,7 @@ const initiatePayment = async (orderId, buyerEmail) => {
 
 		shipping_method: "NO",
 		product_name: order.cropName,
-		product_category: "Agriculture",
+		product_category: batch.category, //"Agriculture"
 		product_profile: "general",
 
 		value_a: String(order._id),
@@ -104,8 +105,8 @@ const initiatePayment = async (orderId, buyerEmail) => {
 const validatePayment = async (valId) => {
 	const params = new URLSearchParams({
 		val_id: valId,
-		store_id: process.env.SSLCOMMERZ_STORE_ID,
-		store_passwd: process.env.SSLCOMMERZ_STORE_PASSWORD,
+		store_id: env.SSLCOMMERZ_STORE_ID,
+		store_passwd: env.SSLCOMMERZ_STORE_PASSWORD,
 		format: "json",
 		v: "1",
 	});

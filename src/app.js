@@ -14,7 +14,7 @@ const app = express();
 // Middlewares
 app.use(
 	cors({
-		origin: env.clientOrigin, //env.nodeEnv === "development" ? env.clientOrigin : "*",
+		origin: env.clientUrl, //env.nodeEnv === "development" ? env.clientUrl : "*",
 		credentials: true,
 	}),
 );

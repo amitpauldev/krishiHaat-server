@@ -1,3 +1,4 @@
+import { env } from "../../config/env.js";
 import paymentService from "./payment.service.js";
 
 // Start payment
@@ -36,18 +37,18 @@ const paymentSuccess = async (req, res) => {
 		const { val_id } = req.body;
 
 		if (!val_id) {
-			return res.redirect(`${process.env.CLIENT_URL}/payment/failed`);
+			return res.redirect(`${env.clientUrl}/payment/failed`);
 		}
 
 		const payment = await paymentService.processSuccessfulPayment(val_id);
 
 		return res.redirect(
-			`${process.env.CLIENT_URL}/payment/success?orderId=${payment.orderId}`,
+			`${env.clientUrl}/payment/success?orderId=${payment.orderId}`,
 		);
 	} catch (error) {
 		console.error("Payment success callback error:", error.message);
 
-		return res.redirect(`${process.env.CLIENT_URL}/payment/failed`);
+		return res.redirect(`${env.clientUrl}/payment/failed`);
 	}
 };
 
@@ -60,11 +61,11 @@ const paymentFail = async (req, res) => {
 			await paymentService.processFailedPayment(tran_id, "FAILED");
 		}
 
-		return res.redirect(`${process.env.CLIENT_URL}/payment/failed`);
+		return res.redirect(`${env.clientUrl}/payment/failed`);
 	} catch (error) {
 		console.error("Payment failure callback error:", error.message);
 
-		return res.redirect(`${process.env.CLIENT_URL}/payment/failed`);
+		return res.redirect(`${env.clientUrl}/payment/failed`);
 	}
 };
 
@@ -77,11 +78,11 @@ const paymentCancel = async (req, res) => {
 			await paymentService.processFailedPayment(tran_id, "CANCELLED");
 		}
 
-		return res.redirect(`${process.env.CLIENT_URL}/payment/cancelled`);
+		return res.redirect(`${env.clientUrl}/payment/cancelled`);
 	} catch (error) {
 		console.error("Payment cancellation callback error:", error.message);
 
-		return res.redirect(`${process.env.CLIENT_URL}/payment/cancelled`);
+		return res.redirect(`${env.clientUrl}/payment/cancelled`);
 	}
 };
 
