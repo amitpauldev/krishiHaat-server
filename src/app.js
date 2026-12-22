@@ -6,6 +6,7 @@ import cropRoutes from "./modules/crop/crop.route.js";
 import batchRoutes, {
 	operatorStatsRouter,
 } from "./modules/batch/batch.route.js";
+import orderRoutes from "./modules/order/order.route.js";
 
 const app = express();
 
@@ -34,7 +35,7 @@ app.use("/api/crops", cropRoutes);
 app.use("/api/batches", batchRoutes);
 app.use("/api", operatorStatsRouter);
 
-// app.use("/api/orders", orderRoutes);
+app.use("/api/orders", orderRoutes);
 // app.use("/api/payments", paymentRoutes);
 
 export default app;
