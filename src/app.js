@@ -3,6 +3,9 @@ import cors from "cors";
 import { env } from "./config/env.js";
 
 import cropRoutes from "./modules/crop/crop.route.js";
+import batchRoutes, {
+	operatorStatsRouter,
+} from "./modules/batch/batch.route.js";
 
 const app = express();
 
@@ -27,7 +30,10 @@ app.get("/", (req, res) => {
 
 // API Routes will be added here
 app.use("/api/crops", cropRoutes);
-// app.use("/api/batches", batchRoutes);
+
+app.use("/api/batches", batchRoutes);
+app.use("/api", operatorStatsRouter);
+
 // app.use("/api/orders", orderRoutes);
 // app.use("/api/payments", paymentRoutes);
 
