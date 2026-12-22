@@ -1,17 +1,40 @@
 import mongoose from "mongoose";
 import { env } from "./env.js";
 
-const connectDB = async () => {
-	try {
-		const connection = await mongoose.connect(env.mongodbUri, {
-			dbName: env.databaseName,
-		});
+// Reuse the connection across requests in the same serverless instance.
+let cached = globalThis.mongoose;
 
-		console.log(`MongoDB Connected: ${connection.connection.host}`);
-	} catch (error) {
-		console.error("MongoDB Connection Failed:", error.message);
-		throw error;
+if (!cached) {
+	cached = globalThis.mongoose = {
+		conn: null,
+		promise: null,
+	};
+}
+
+const connectDB = async () => {
+	if (mongoose.connection.readyState === 1) {
+		return mongoose.connection;
 	}
+
+	if (!cached.promise) {
+		cached.promise = mongoose
+			.connect(env.mongodbUri, {
+				dbName: env.databaseName,
+				serverSelectionTimeoutMS: 10000,
+			})
+			.then((connection) => {
+				console.log(`MongoDB Connected: ${connection.connection.host}`);
+				return connection;
+			})
+			.catch((error) => {
+				cached.promise = null;
+				throw error;
+			});
+	}
+
+	cached.conn = await cached.promise;
+
+	return cached.conn;
 };
 
 export default connectDB;

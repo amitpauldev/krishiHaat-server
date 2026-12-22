@@ -29,7 +29,7 @@
 	],
 	"author": "Amit Paul",
 	"type": "module",
-	"main": "src/server.js",
+	"main": "api/index.js",
 	"scripts": {
 		"test": "echo \"Error: no test specified\" && exit 1",
 		"dev": "nodemon src/server.js",

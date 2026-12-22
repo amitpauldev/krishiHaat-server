@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import { env } from "./config/env.js";
 
+import connectDB from "./config/db.js";
+
 import cropRoutes from "./modules/crop/crop.route.js";
 import batchRoutes, {
 	operatorStatsRouter,
@@ -28,6 +30,21 @@ app.get("/", (req, res) => {
 		success: true,
 		message: "Welcome to KrishiHaat API Server!",
 	});
+});
+
+// Middleware to ensure database connection is established before processing requests
+app.use(async (req, res, next) => {
+	try {
+		await connectDB();
+		next();
+	} catch (error) {
+		console.error("MongoDB error:", error.message);
+
+		res.status(503).json({
+			success: false,
+			message: "Database connection unavailable",
+		});
+	}
 });
 
 // API Routes will be added here
