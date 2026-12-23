@@ -5,8 +5,8 @@ const getAllCrops = async (query = {}) => {
 	const filter = {};
 
 	// Optional status filter
-	if (query.status) {
-		filter.status = query.status;
+	if (query.isActive !== undefined) {
+		filter.isActive = query.isActive === "true";
 	}
 
 	// Optional category filter
