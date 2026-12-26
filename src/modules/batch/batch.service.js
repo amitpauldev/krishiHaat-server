@@ -375,39 +375,51 @@ const getBatchOrders = async (id, operatorEmail) => {
 
 // Operator dashboard statistics
 const getOperatorStats = async (operatorEmail) => {
-	const batches = await Batch.find({ operatorEmail }).select(
-		"_id status totalKg availableKg",
-	);
+	const batches = await Batch.find({ operatorEmail })
+		.select("title status totalKg availableKg harvestDate")
+		.sort({ harvestDate: 1 }).lean();
 
-	const batchIds = batches.map((batch) => batch._id);
+	// Count a sale once, only while its order remains paid.
+	const sales = await mongoose.connection.collection("payments").aggregate([
+		{ $match: { operatorEmail, status: "VALID", batchId: { $in: batches.map(b => b._id) } } },
+		{ $sort: { createdAt: 1 } },
+		{ $group: { _id: "$orderId", payment: { $first: "$$ROOT" } } },
+		{ $lookup: { from: "orders", localField: "_id", foreignField: "_id", as: "order" } },
+		{ $unwind: "$order" },
+		{ $match: { "order.paymentStatus": "paid", "order.operatorEmail": operatorEmail } },
+		{ $project: {
+			amount: "$payment.amount", crop: "$payment.cropName",
+			batch: "$payment.batchId", kg: "$order.quantityKg",
+			month: { $dateToString: { format: "%Y-%m", date: "$payment.createdAt", timezone: "Asia/Dhaka" } },
+		} },
+	]).toArray();
 
-	const paymentsCollection = mongoose.connection.collection("payments");
-
-	const revenueResult = await paymentsCollection
-		.aggregate([
-			{
-				$match: {
-					batchId: { $in: batchIds },
-					status: "VALID",
-				},
-			},
-			{
-				$group: {
-					_id: null,
-					totalRevenue: { $sum: "$amount" },
-				},
-			},
-		])
-		.toArray();
-
+	const now = new Date(Date.now() + 6 * 3600000); // Bangladesh standard time
+	const months = new Map();
+	for (let i = 7; i >= 0; i--) {
+		const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+		months.set(date.toISOString().slice(0, 7), 0);
+	}
+	const crops = new Map();
+	const sold = new Map();
+	let totalRevenue = 0;
+	let totalKgSold = 0;
+	for (const { amount, kg, month, crop, batch } of sales) {
+		totalRevenue += amount;
+		totalKgSold += kg;
+		if (months.has(month)) months.set(month, months.get(month) + amount);
+		crops.set(crop, (crops.get(crop) ?? 0) + amount);
+		sold.set(String(batch), (sold.get(String(batch)) ?? 0) + kg);
+	}
+	const openBatchDetails = batches.filter(b => b.status === "open");
 	return {
-		totalBatches: batches.length,
-		openBatches: batches.filter((batch) => batch.status === "open").length,
-		totalKgSold: batches.reduce(
-			(total, batch) => total + (batch.totalKg - batch.availableKg),
-			0,
-		),
-		totalRevenue: revenueResult[0]?.totalRevenue ?? 0,
+		totalBatches: batches.length, openBatches: openBatchDetails.length,
+		totalRevenue, totalKgSold, openBatchDetails,
+		monthlyRevenue: Array.from(months, ([month, amount]) => ({ month, amount })),
+		revenueByCrop: Array.from(crops, ([crop, amount]) => ({ crop, amount }))
+			.sort((a, b) => b.amount - a.amount),
+		kgSoldByBatch: batches.map(({ _id, title }) => ({ _id, title, kg: sold.get(String(_id)) ?? 0 }))
+			.filter(b => b.kg > 0).sort((a, b) => b.kg - a.kg).slice(0, 5),
 	};
 };
 

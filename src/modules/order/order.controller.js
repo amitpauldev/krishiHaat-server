@@ -1,5 +1,6 @@
 import orderService from "./order.service.js";
 
+//Post: /api/orders
 const createOrder = async (req, res) => {
 	try {
 		const order = await orderService.createOrder(req.body, req.user);
@@ -17,6 +18,7 @@ const createOrder = async (req, res) => {
 	}
 };
 
+//Get: /api/orders/my-orders
 const getMyOrders = async (req, res) => {
 	try {
 		const orders = await orderService.getMyOrders(req.user.email, req.query);
@@ -34,6 +36,7 @@ const getMyOrders = async (req, res) => {
 	}
 };
 
+//Get: /api/orders/:id
 const getMyOrderById = async (req, res) => {
 	try {
 		const order = await orderService.getMyOrderById(

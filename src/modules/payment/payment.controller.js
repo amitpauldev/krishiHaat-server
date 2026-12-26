@@ -2,6 +2,7 @@ import { env } from "../../config/env.js";
 import paymentService from "./payment.service.js";
 
 // Start payment
+// Post: /api/payments/initiate
 const initiatePayment = async (req, res) => {
 	try {
 		const { orderId } = req.body;
@@ -32,6 +33,7 @@ const initiatePayment = async (req, res) => {
 };
 
 // Successful payment callback
+// Post: /api/payments/success
 const paymentSuccess = async (req, res) => {
 	try {
 		const { val_id } = req.body;
@@ -53,6 +55,7 @@ const paymentSuccess = async (req, res) => {
 };
 
 // Failed payment callback
+// Post: /api/payments/fail
 const paymentFail = async (req, res) => {
 	try {
 		const { tran_id } = req.body;
@@ -70,6 +73,7 @@ const paymentFail = async (req, res) => {
 };
 
 // Cancelled payment callback
+// Post: /api/payments/cancel
 const paymentCancel = async (req, res) => {
 	try {
 		const { tran_id } = req.body;
@@ -87,6 +91,7 @@ const paymentCancel = async (req, res) => {
 };
 
 // SSLCommerz IPN callback
+// Post: /api/payments/ipn
 const paymentIPN = async (req, res) => {
 	try {
 		const { status, val_id, tran_id } = req.body;
