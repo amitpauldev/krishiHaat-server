@@ -10,6 +10,7 @@ import batchRoutes, {
 } from "./modules/batch/batch.route.js";
 import orderRoutes from "./modules/order/order.route.js";
 import paymentRoutes from "./modules/payment/payment.route.js";
+import aiRoutes from "./modules/ai/ai.route.js";
 
 const app = express();
 
@@ -55,5 +56,6 @@ app.use("/api", operatorStatsRouter);
 
 app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/ai", aiRoutes);
 
 export default app;

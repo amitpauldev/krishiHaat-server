@@ -8,13 +8,14 @@ Live Demo: https://krishihaatbd.vercel.app/
 
 ## 🚀 Technologies Used
 
-- **Runtime:** Node.js
+- **Runtime:** Node.js 22+
 - **Backend Framework:** Express.js
 - **Database:** MongoDB
 - **ODM:** Mongoose
 - **Authentication:** Better Auth (JWT verification)
 - **Authorization:** Role-based middleware
 - **Payment Gateway:** SSLCommerz
+- **AI:** Google Gemini API (`@google/genai`)
 - **Deployment:** Vercel
 - **Module System:** ES Modules
 
@@ -41,7 +42,8 @@ server/
 │   │   ├── crop/
 │   │   ├── batch/
 │   │   ├── order/
-│   │   └── payment/
+│   │   ├── payment/
+│   │   └── ai/
 │   │
 │   ├── app.js            # Express application configuration
 │   └── server.js         # Local development entry
@@ -93,6 +95,10 @@ DB_NAME=krishihaat
 SSLCOMMERZ_STORE_ID=your_store_id
 SSLCOMMERZ_STORE_PASSWORD=your_store_password
 SSLCOMMERZ_IS_SANDBOX=true
+
+# AI Harvest Assistant
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 Add any additional environment variables required by your Better Auth JWT verification configuration.
@@ -127,6 +133,7 @@ The backend follows a modular architecture. Each module separates its model, rou
 | Batch   | `/api/batches`  | Harvest batch management          |
 | Order   | `/api/orders`   | Customer order management         |
 | Payment | `/api/payments` | Payment initiation and validation |
+| AI      | `/api/ai`       | Gemini-powered harvest discovery    |
 
 ### Main Features
 
@@ -140,6 +147,47 @@ The backend follows a modular architecture. Each module separates its model, rou
 - SSLCommerz payment integration.
 - JWT-based authentication and role-based authorization.
 - Operator dashboard statistics.
+
+## 🌾 AI Harvest Assistant
+
+The assistant turns a natural-language question (English or Bangla) into structured search filters using Gemini. The server validates those filters and queries the existing Batch model. Gemini does not read private database records, calculate order amounts, or create orders.
+
+### Configure
+
+1. Create a key in [Google AI Studio](https://aistudio.google.com/apikey).
+2. Set `GEMINI_API_KEY` in the server's local `.env` and backend Vercel environment. Do not expose it in Next.js or commit the key.
+3. Optionally set `GEMINI_MODEL` to a supported text model with structured outputs; the default is `gemini-3.5-flash-lite`.
+4. Redeploy the backend after updating production variables. If the key is absent, only the AI endpoint returns 503; other API modules continue to work.
+
+### Endpoint
+
+`POST /api/ai/harvest-assistant`
+
+Requires the same Better Auth JWT used on other protected Express endpoints. The question must contain 1–500 characters. Never include passwords, payment details or other sensitive information in the question (it is sent to Gemini).
+
+```http
+POST /api/ai/harvest-assistant
+Authorization: Bearer YOUR_ACCESS_TOKEN
+Content-Type: application/json
+
+{"message":"I need 5 kg of rice within 1000 taka from Jashore"}
+```
+
+For a successful request, the existing API envelope is `{ success: true, message, data }`. The response data has:
+- `status`: `matches`, `no_matches`, `clarify`, or `other`.
+- `reply`: a short answer in the customer's detected language.
+- `filters`: interpreted crop/category, district, quantity in kg, budget in BDT, and/or harvest month.
+- `recommendations`: up to three database-backed batches. Each includes `batchId`, `title`, `cropName`, `category`, `district`, `harvestDate`, `image`, `farmName`, `availableKg`, `minOrderKg`, `pricePerKg`, `deliveryCharge`, `quantityKg`, `totalAmount`, and `detailsPath`.
+
+For each recommendation the server checks that the batch is open, its harvest date is in the future, the requested quantity is between the minimum and available stock, and the total (`quantityKg * pricePerKg + deliveryCharge`) fits the budget, if supplied. If the quantity is omitted, the quote is explicitly for the minimum order. A month filter applies to actual available batches due for harvest in that month (Bangladesh time), not an invented seasonal catalog. Availability is rechecked by the existing order flow.
+
+### Frontend integration
+
+From the existing `/ai-assistant` page, obtain a Better Auth JWT using the same client flow as protected requests. Send the message to the backend API URL with the bearer token, render `data.reply` and the recommendations, and link each card to its `detailsPath`. Support a loading state, empty result, clarification, sign-in prompt (401), rate limit (429), and a friendly retry message for network or server errors (502/503/500). This module does not alter the current frontend.
+
+The AI endpoint uses authentication and a per-warm-instance limit of eight requests per signed-in user per minute (100 total per instance); this is not a distributed serverless quota. Configure Gemini usage limits appropriately for deployment. No AI history collection, provider credentials, or payment operations are added.
+
+Run `npm test` for automated route, validation, filtering, and error tests. Tests use isolated mock model/database results; a live Gemini and MongoDB test requires configured development credentials.
 
 ## 🔐 Authentication and Authorization
 
@@ -224,6 +272,7 @@ https://krishihaatbd.vercel.app/
 | ------------- | ------------------------------------------------- |
 | `npm run dev` | Starts the local development server using Nodemon |
 | `npm start`   | Starts the server using Node.js                   |
+| `npm test`    | Runs automated tests using Node's test runner     |
 
 ## 👨‍💻 Author
 
