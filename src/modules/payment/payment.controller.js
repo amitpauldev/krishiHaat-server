@@ -112,7 +112,19 @@ const paymentIPN = async (req, res) => {
 	}
 };
 
+const getAllPayments = async (req, res) => {
+	res.set("Cache-Control", "private, no-store");
+	try {
+		const data = await paymentService.getAllPayments();
+		return res.json({ success: true, message: "Payments retrieved", data });
+	} catch (error) {
+		console.error("Payment listing failed:", error.message);
+		return res.status(500).json({ success: false, message: "Unable to load transactions." });
+	}
+};
+
 const paymentController = {
+	getAllPayments,
 	initiatePayment,
 	paymentSuccess,
 	paymentFail,

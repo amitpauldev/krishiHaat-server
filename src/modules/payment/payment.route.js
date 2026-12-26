@@ -5,7 +5,11 @@ import paymentController from "./payment.controller.js";
 import verifyToken from "../../middleware/verifyToken.js";
 import verifyUser from "../../middleware/verifyUser.js";
 
+import verifyAdmin from "../../middleware/verifyAdmin.js";
+
 const router = express.Router();
+
+router.get("/", verifyToken, verifyAdmin, paymentController.getAllPayments);
 
 // Buyer initiates payment
 router.post(

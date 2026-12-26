@@ -312,7 +312,14 @@ const processFailedPayment = async (tranId, status) => {
 	}
 };
 
+const getAllPayments = () =>
+	Payment.find()
+		.select("tranId buyerEmail operatorEmail cropName amount currency cardType status createdAt")
+		.sort({ createdAt: -1, _id: -1 })
+		.lean();
+
 const paymentService = {
+	getAllPayments,
 	initiatePayment,
 	processSuccessfulPayment,
 	processFailedPayment,
