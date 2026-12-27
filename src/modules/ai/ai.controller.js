@@ -10,7 +10,15 @@ const createHarvestController = (assistant = harvestAssistant) => async (req, re
 	}
 
 	try {
-		const data = await assistant(message.trim());
+		const { history = [] } = req.body;
+		if (!Array.isArray(history) || history.length > 10 || history.some(entry =>
+			!["user", "assistant"].includes(entry?.role) ||
+			typeof entry.text !== "string" || !entry.text.trim() ||
+			entry.text.length > (entry.role === "assistant" ? 1000 : 500)
+		)) {
+			return res.status(400).json({ success: false, message: "Invalid conversation history." });
+		}
+		const data = await assistant(message.trim(), history.map(({ role, text }) => ({ role, text })));
 		return res.status(200).json({
 			success: true,
 			message: "Harvest Assistant responded successfully",
