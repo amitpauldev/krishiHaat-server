@@ -12,10 +12,33 @@ const CATEGORIES = [
 	"Honey & Dairy",
 ];
 
+const FAQ = {
+	identity: {
+		en: "I'm KrishiHaat's AI assistant. I help you discover harvests and learn how to use the platform.",
+		bn: "আমি কৃষিহাটের AI সহকারী। ফসল খুঁজতে এবং প্ল্যাটফর্ম ব্যবহার করতে সাহায্য করি।",
+	},
+	order: {
+		en: "Browse harvest batches, select a batch and quantity, sign in, review the total and proceed to checkout.",
+		bn: "ফসলের ব্যাচ দেখুন, পরিমাণ নির্বাচন করুন, লগইন করে মোট মূল্য দেখে চেকআউট করুন।",
+	},
+	benefits: {
+		en: "KrishiHaat connects buyers directly with farmer groups, helping buyers pre-order produce and farmers plan for demand before harvest.",
+		bn: "কৃষিহাট কৃষক ও ক্রেতাদের যুক্ত করে, যাতে ক্রেতারা আগাম ফসল অর্ডার করতে এবং কৃষকরা চাহিদা বুঝতে পারেন।",
+	},
+	greeting: {
+		en: "Hello! How can I help you with KrishiHaat today?",
+		bn: "হ্যালো! কৃষিহাট সম্পর্কে কী জানতে চান?",
+	},
+};
+
 const INTENT_SCHEMA = {
 	type: "object",
 	properties: {
-		intent: { type: "string", enum: ["search", "clarify", "other"] },
+		intent: { type: "string", enum: ["search", "clarify", "faq", "other"] },
+		topic: {
+			type: "string",
+			enum: Object.keys(FAQ),
+		},
 		language: { type: "string", enum: ["en", "bn"] },
 		crop: { type: "string" },
 		category: { type: "string", enum: CATEGORIES },
@@ -28,7 +51,9 @@ const INTENT_SCHEMA = {
 };
 
 const SYSTEM_INSTRUCTION = [
-	"You are the KrishiHaat harvest-search interpreter, not a general chatbot.",
+	"You are KrishiHaat's harvest discovery and platform support assistant.",
+	"Use faq for greetings, identity, how to place an order, or KrishiHaat's benefits. Select topic greeting, identity, order, or benefits respectively.",
+	"Keep unrelated questions as other. Use search for product availability requests.",
 	"Extract only the customer's requested filters, never make up products, prices, availability or seller details.",
 	"Translate Bangla crop and district names to common English names used in Bangladesh (e.g. যশোর → Jashore).",
 	"For generic crop types use category; for specific crops use crop, singular (e.g. mango, rice, potato).",
@@ -111,6 +136,16 @@ const validateIntent = (raw) => {
 		!["en", "bn"].includes(raw.language)
 	)
 		invalid();
+	if (raw.intent === "faq") {
+		if (typeof raw.topic !== "string" || !Object.hasOwn(FAQ, raw.topic))
+			invalid();
+		return {
+			intent: raw.intent,
+			language: raw.language,
+			topic: raw.topic,
+			filters: {},
+		};
+	}
 
 	const filters = {};
 	for (const field of ["crop", "district"]) {
@@ -280,6 +315,15 @@ const createHarvestAssistant =
 		const { intent, language, filters } = validateIntent(
 			await interpret(message, now),
 		);
+
+		if (intent === "faq") {
+			return {
+				status: "faq",
+				reply: FAQ[topic][language],
+				filters: {},
+				recommendations: [],
+			};
+		}
 
 		if (intent !== "search") {
 			return {
